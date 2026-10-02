@@ -12,9 +12,9 @@ def _find_libomp():
     """Find libomp include and lib dirs on macOS. Returns (include_dir, lib_dir) or raises."""
     # Common locations: Homebrew on Apple Silicon, Homebrew on Intel, MacPorts, conda
     candidates = [
-        "/opt/homebrew/opt/libomp",   # Homebrew on Apple Silicon
-        "/usr/local/opt/libomp",      # Homebrew on Intel
-        "/opt/local",                  # MacPorts
+        "/opt/homebrew/opt/libomp",  # Homebrew on Apple Silicon
+        "/usr/local/opt/libomp",  # Homebrew on Intel
+        "/opt/local",  # MacPorts
         os.environ.get("LIBOMP_PREFIX", ""),  # user-specified override
     ]
     for prefix in candidates:
@@ -36,8 +36,12 @@ def extra_compile_args() -> List[str]:
     elif sys.platform == "darwin":
         include_dir, _ = _find_libomp()
         extra_compile_args = [
-            "-Xpreprocessor", "-fopenmp", "--std=c++17",
+            "-Xpreprocessor",
+            "-fopenmp",
+            "-fopenmp-version=50",
+            "--std=c++17",
             f"-I{include_dir}",
+            "-DLLVM_ENABLE_PROJECTS",
         ]
     else:
         extra_compile_args = ["-fopenmp", "--std=c++17"]
@@ -45,14 +49,14 @@ def extra_compile_args() -> List[str]:
     if os.environ.get("COVERAGE", False):
         if sys.platform in ["win32", "cygwin", "win64", "darwin"]:
             raise ValueError("Coverage is not supported on Windows or macOS")
-        
+
         extra_compile_args += [
-            '--coverage', 
-            '-fno-inline', 
-            '-fno-inline-small-functions', 
-            '-fno-default-inline', 
-            '-O0'
-        ]        
+            "--coverage",
+            "-fno-inline",
+            "-fno-inline-small-functions",
+            "-fno-default-inline",
+            "-O0",
+        ]
 
     return extra_compile_args
 
@@ -62,14 +66,22 @@ def extra_link_args() -> List[str]:
         extra_link_args = ["/openmp"]
     elif sys.platform == "darwin":
         _, lib_dir = _find_libomp()
-        extra_link_args = ["-lomp", f"-L{lib_dir}", f"-Wl,-rpath,{lib_dir}"]
+        extra_link_args = [
+            "-lomp",
+            f"-L{lib_dir}",
+            f"-Wl,-rpath,{lib_dir}",
+            "-DLLVM_ENABLE_PROJECTS",
+            "-Xpreprocessor",
+            "-fopenmp-version=50",
+            "-fopenmp",
+        ]
     else:
         extra_link_args = ["-fopenmp"]
 
     if os.environ.get("COVERAGE", False):
         if sys.platform in ["win32", "cygwin", "win64", "darwin"]:
             raise ValueError("Coverage is not supported on Windows or macOS")
-        
+
         extra_link_args += ["--coverage"]
 
     return extra_link_args
