@@ -70,10 +70,6 @@ def extra_link_args() -> List[str]:
             "-lomp",
             f"-L{lib_dir}",
             f"-Wl,-rpath,{lib_dir}",
-            "-DLLVM_ENABLE_PROJECTS",
-            "-Xpreprocessor",
-            "-fopenmp-version=50",
-            "-fopenmp",
         ]
     else:
         extra_link_args = ["-fopenmp"]
